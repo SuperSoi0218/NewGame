@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#161831">
+<title>花火夜行·单犬神</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 24%,#47314c 0%,#20223f 42%,#10132b 90%);color:#ffebcb;font-family:"Songti SC","STSong","Noto Serif CJK SC",serif}
+main{width:min(78vw,320px);text-align:center;padding:36px 0}
+svg{width:104px;height:104px;filter:drop-shadow(0 4px 18px #ff784989)}
+h1{margin:20px 0 0;font-weight:600;font-size:clamp(32px,10vw,44px);letter-spacing:.19em;padding-left:.19em;text-shadow:0 2px 2px #351e2c}
+small{display:flex;justify-content:center;align-items:center;gap:1em;letter-spacing:.25em;font-size:15px;color:#efbd83;margin-top:13px}
+small:before,small:after{content:"";width:35px;height:1px;background:currentColor}
+progress{margin:52px 0 12px;border:0;border-radius:9px;overflow:hidden;background:#101429;width:100%;height:6px;display:block;color:#ffc480;accent-color:#ffbd6c}
+progress::-webkit-progress-bar{background:#101429}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#ce5445,#ffcc80);border-radius:9px}
+p{margin:0;font:14px/1.8 system-ui,sans-serif;color:#eadbcd}
+button{margin-top:18px;border:1px solid #f1cc8f;border-radius:8px;color:#ffe8bd;background:#922f26;font:inherit;padding:9px 27px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 120 120" aria-hidden="true" fill="none" stroke="#ffd59a">
+<circle cx="60" cy="60" r="45" fill="#a83132" stroke-width="2"/><circle cx="60" cy="60" r="41"/>
+<g id="ray" stroke-linecap="round" stroke-width="2"><path d="M60 46V33m0-8v1m6 22 6-15"/><circle cx="60" cy="25" r="1.6" fill="#ffe4ac"/></g>
+<use href="#ray" transform="rotate(45 60 60)"/><use href="#ray" transform="rotate(90 60 60)"/><use href="#ray" transform="rotate(135 60 60)"/><use href="#ray" transform="rotate(180 60 60)"/><use href="#ray" transform="rotate(225 60 60)"/><use href="#ray" transform="rotate(270 60 60)"/><use href="#ray" transform="rotate(315 60 60)"/>
+<path fill="#fff1bf" d="m60 49 3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+</svg>
+<h1>花火夜行</h1><small>单犬神</small>
+<progress id="progress" max="100" value="0" aria-label="下载进度"></progress>
+<p role="status">正在准备夜行…</p><button hidden>重试</button>
+</main>
+<script>
+(async()=>{
+  const pkg={"sha":"666fdae6186870278b3b46136a5ae64a749538093e91f501db8815a1106b4318","step":1500000,"size":40404760,"names":["assets/666fdae6-00.bin","assets/666fdae6-01.bin","assets/666fdae6-02.bin","assets/666fdae6-03.bin","assets/666fdae6-04.bin","assets/666fdae6-05.bin","assets/666fdae6-06.bin","assets/666fdae6-07.bin","assets/666fdae6-08.bin","assets/666fdae6-09.bin","assets/666fdae6-10.bin","assets/666fdae6-11.bin","assets/666fdae6-12.bin","assets/666fdae6-13.bin","assets/666fdae6-14.bin","assets/666fdae6-15.bin","assets/666fdae6-16.bin","assets/666fdae6-17.bin","assets/666fdae6-18.bin","assets/666fdae6-19.bin","assets/666fdae6-20.bin","assets/666fdae6-21.bin","assets/666fdae6-22.bin","assets/666fdae6-23.bin","assets/666fdae6-24.bin","assets/666fdae6-25.bin","assets/666fdae6-26.bin"]}
+  const status=document.querySelector('[role=status]'),button=document.querySelector('button'),bar=document.querySelector('progress')
+  if(!window.DecompressionStream||!window.crypto?.subtle){
+    status.textContent='请使用新版 Safari、Chrome 或 Edge 打开'
+    return
+  }
+  const parts=new Array(pkg.names.length)
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  let received=0
+  function show(){
+    bar.value=Math.floor(100*received/pkg.size)
+    status.textContent='载入中  '+bar.value+'%　'+(received/1e6).toFixed(1)+' / '+(pkg.size/1e6).toFixed(1)+' MB'
+  }
+  async function part(i){
+    for(let attempt=0;attempt<3;attempt++){
+      const ctrl=new AbortController()
+      const timer=setTimeout(()=>ctrl.abort(),45000)
+      try{
+        const res=await fetch(pkg.names[i],{signal:ctrl.signal,cache:attempt?'reload':'default'})
+        if(!res.ok)throw Error(String(res.status))
+        const data=await res.arrayBuffer()
+        if(data.byteLength!==Math.min(pkg.step,pkg.size-i*pkg.step))throw Error('size')
+        parts[i]=data
+        received+=data.byteLength
+        show()
+        return
+      }catch{
+        if(attempt<2)await wait(750*(attempt+1))
+      }finally{clearTimeout(timer)}
+    }
+  }
+  async function load(){
+    button.hidden=true
+    show()
+    let i=0
+    async function worker(){
+      while(i<parts.length){
+        const n=i++
+        if(!parts[n])await part(n)
+      }
+    }
+    await Promise.all(Array.from({length:4},worker))
+    if(received!==pkg.size){
+      status.textContent='部分资源下载中断，请重试'
+      button.hidden=false
+      return
+    }
+    status.textContent='正在进入夜行…'
+    try{
+      const stream=new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))
+      parts.fill(null)
+      const data=await new Response(stream).arrayBuffer()
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('')
+      if(hash!==pkg.sha)throw Error('hash')
+      const html=new TextDecoder().decode(data)
+      document.open()
+      document.write(html)
+      document.close()
+    }catch{
+      received=0
+      parts.fill(null)
+      status.textContent='载入失败，请检查网络后重试'
+      button.hidden=false
+    }
+  }
+  button.onclick=load
+  await load()
+})()
+</script>
+</body>
+</html>
+
